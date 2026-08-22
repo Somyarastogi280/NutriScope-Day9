@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriScope — Daily Nutrition Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #f6f7f3;
+    --panel: #ffffff;
+    --ink: #1f2937;
+    --ink-soft: #5b6470;
+    --line: #e3e6df;
+    --protein: #b33f62;
+    --carbs: #e2a33b;
+    --fat: #2f8f82;
+    --cal: #24344d;
+    --protein-soft: #f7e6ec;
+    --carbs-soft: #fbf0dc;
+    --fat-soft: #e3f2ef;
+    --cal-soft: #e9edf3;
+    --warn: #c1531f;
+    --warn-soft: #fbe9de;
+    --radius: 14px;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px 64px;
+  }
+
+  .wrap{ max-width: 1180px; margin: 0 auto; }
+
+  /* Header */
+  header{
+    display:flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .brand-mark{
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: conic-gradient(var(--protein) 0deg 130deg, var(--carbs) 130deg 250deg, var(--fat) 250deg 360deg);
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(31,41,55,0.18);
+  }
+  h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 30px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  header p{
+    margin: 2px 0 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .date-control{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px 12px;
+    border-radius: 999px;
+    flex-wrap: wrap;
+  }
+  .date-control label{ font-size: 12px; color: var(--ink-soft); font-weight:600; }
+  .date-control input[type="date"]{
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: transparent;
+  }
+  .date-control input[type="date"]:focus{ outline: none; }
+  .today-btn{
+    border: none;
+    background: var(--cal-soft);
+    color: var(--cal);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .today-btn:hover{ background: #dfe4ec; }
+
+  /* Layout grid */
+  .grid{
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 880px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+  .card + .card{ margin-top: 20px; }
+  .card h2{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 18px;
+    margin: 0 0 4px;
+  }
+  .card .sub{
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin: 0 0 16px;
+  }
+  .card-head-row{
+    display:flex;
+    align-items:flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  /* Form */
+  form{ display:flex; flex-direction: column; gap: 12px; }
+  .field{ display:flex; flex-direction: column; gap: 6px; }
+  .field label{ font-size: 12px; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field input{
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fbfbf9;
+    color: var(--ink);
+    width: 100%;
+  }
+  .field input:focus{
+    outline: none;
+    border-color: var(--cal);
+    background: #fff;
+  }
+  .macro-row{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .macro-row .field:nth-child(1) label{ color: var(--protein); }
+  .macro-row .field:nth-child(2) label{ color: var(--carbs); }
+  .macro-row .field:nth-child(3) label{ color: var(--fat); }
+  @media (max-width: 480px){
+    .macro-row{ grid-template-columns: 1fr; }
+  }
+
+  button.add-btn{
+    margin-top: 4px;
+    background: var(--cal);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 16px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: transform .12s ease, background .12s ease;
+    width: 100%;
+  }
+  button.add-btn:hover{ background: #16223a; }
+  button.add-btn:active{ transform: scale(0.98); }
+
+  .helper-row{ display:flex; justify-content: space-between; align-items:center; margin-top: 2px; flex-wrap: wrap; gap: 8px; }
+  .link-btn{
+    background:none; border:none; color: var(--ink-soft); font-size: 12px;
+    cursor:pointer; text-decoration: underline; font-family: inherit; padding: 0;
+  }
+  .link-btn:hover{ color: var(--protein); }
+
+  /* Goals card */
+  .goal-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px){ .goal-grid{ grid-template-columns: 1fr; } }
+  .goal-grid .field label{ color: var(--ink-soft); }
+  .goal-note{ font-size: 12px; color: var(--ink-soft); margin-top: 10px; }
+
+  /* Stat cards with embedded progress */
+  .stats{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 700px){ .stats{ grid-template-columns: repeat(2,1fr);} }
+  @media (max-width: 420px){ .stats{ grid-template-columns: 1fr; } }
+  .stat{
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat .label{ font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .75;}
+  .stat .value{ font-family:'Fraunces',serif; font-size: 26px; font-weight:600; margin-top:6px; }
+  .stat .unit{ font-size: 13px; font-weight: 500; opacity: .7; }
+  .stat.cal{ background: var(--cal-soft); color: var(--cal); }
+  .stat.protein{ background: var(--protein-soft); color: var(--protein); }
+  .stat.carbs{ background: var(--carbs-soft); color: #8a611e; }
+  .stat.fat{ background: var(--fat-soft); color: var(--fat); }
+  .stat-progress-track{
+    margin-top: 10px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+  .stat-progress-fill{ height: 100%; border-radius: 999px; background: currentColor; }
+  .stat-progress-fill.over{ background: var(--warn); }
+  .stat-goal-text{ font-size: 11px; margin-top: 6px; opacity: .8; }
+
+  /* Table */
+  .table-scroll{ overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table{ width:100%; border-collapse: collapse; font-size: 14px; min-width: 520px; }
+  thead th{
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 10px;
+    white-space: nowrap;
+  }
+  tbody td{
+    padding: 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td{ border-bottom: none; }
+  tbody tr:hover{ background: #fafaf7; }
+  .food-name{ font-weight: 600; }
+  .macro-bar{
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    display:flex;
+    background: #eee;
+    min-width: 90px;
+  }
+  .macro-bar span{ height:100%; }
+  .del-btn{
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .del-btn:hover{ background: var(--protein-soft); color: var(--protein); }
+  .empty-row td{ text-align:center; color: var(--ink-soft); padding: 24px; font-size: 13px; }
+
+  .clear-btn{
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--warn);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .clear-btn:hover{ background: var(--warn-soft); border-color: var(--warn); }
+
+  /* Visual summary section */
+  .visuals{
+    display:grid;
+    grid-template-columns: 220px 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  @media (max-width: 700px){ .visuals{ grid-template-columns: 1fr; } }
+
+  .ring-wrap{ display:flex; flex-direction: column; align-items:center; gap: 10px; }
+  .ring{
+    width: 170px; height: 170px;
+    border-radius: 50%;
+    position: relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .ring::after{
+    content:"";
+    position:absolute;
+    width: 108px; height: 108px;
+    background: var(--panel);
+    border-radius: 50%;
+  }
+  .ring-center{ position: relative; z-index: 2; text-align:center; }
+  .ring-center .big{ font-family:'Fraunces',serif; font-size: 22px; font-weight: 600; }
+  .ring-center .small{ font-size: 11px; color: var(--ink-soft); }
+  .legend{ display:flex; gap: 16px; font-size: 12px; flex-wrap: wrap; justify-content:center; }
+  .legend .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; margin-right: 5px; }
+
+  .bar-chart{ display:flex; flex-direction: column; gap: 10px; }
+  .bar-row{ display:grid; grid-template-columns: 110px 1fr 56px; align-items:center; gap: 10px; font-size: 13px; }
+  @media (max-width: 480px){ .bar-row{ grid-template-columns: 78px 1fr 44px; font-size: 12px; } }
+  .bar-row .name{ overflow:hidden; text-overflow: ellipsis; white-space:nowrap; color: var(--ink-soft); }
+  .bar-track{ background:#eef0ea; border-radius: 999px; height: 12px; overflow:hidden; }
+  .bar-fill{ height: 100%; background: linear-gradient(90deg, var(--cal), #46608a); border-radius: 999px; }
+  .bar-row .kcal{ text-align:right; font-weight: 600; color: var(--ink); }
+
+  /* Insights */
+  .insight-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap: 10px; }
+  .insight-list li{
+    display:flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 13.5px;
+    line-height: 1.5;
+    background: #fbfbf9;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .insight-list li .dot-mark{
+    flex-shrink:0;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-top: 6px;
+    background: var(--cal);
+  }
+  .insight-list li.warn .dot-mark{ background: var(--warn); }
+  .insight-list li.good .dot-mark{ background: var(--fat); }
+
+  footer{ text-align:center; color: var(--ink-soft); font-size: 12px; margin-top: 40px; }
+
+  @media (max-width: 480px){
+    body{ padding: 20px 14px 48px; }
+    h1{ font-size: 24px; }
+    .card{ padding: 16px; }
+    header{ gap: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>NutriScope</h1>
+        <p>Daily nutrition tracker &amp; analytics dashboard</p>
+      </div>
+    </div>
+    <div class="date-control">
+      <label for="dateInput">Viewing</label>
+      <input type="date" id="dateInput">
+      <button type="button" class="today-btn" id="todayBtn">Today</button>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: entry form + goals -->
+    <div>
+      <div class="card">
+        <h2>Log a food</h2>
+        <p class="sub">Enter one item at a time. Values are per serving.</p>
+        <form id="foodForm">
+          <div class="field">
+            <label for="foodName">Food name</label>
+            <input type="text" id="foodName" placeholder="e.g. Grilled chicken breast" required>
+          </div>
+          <div class="field">
+            <label for="calories">Calories (kcal)</label>
+            <input type="number" id="calories" min="0" step="1" placeholder="e.g. 250" required>
+          </div>
+          <div class="macro-row">
+            <div class="field">
+              <label for="protein">Protein (g)</label>
+              <input type="number" id="protein" min="0" step="0.1" placeholder="0" required>
+            </div>
+            <div class="field">
+              <label for="carbs">Carbs (g)</label>
+              <input type="number" id="carbs" min="0" step="0.1" placeholder="0" required>
+            </div>
+            <div class="field">
+              <label for="fat">Fat (g)</label>
+              <input type="number" id="fat" min="0" step="0.1" placeholder="0" required>
+            </div>
+          </div>
+          <button type="submit" class="add-btn">+ Add food to log</button>
+          <div class="helper-row">
+            <button type="button" class="link-btn" id="sampleBtn">Insert sample data</button>
+            <span></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Daily goals</h2>
+        <p class="sub">Set your targets — used to calculate progress and insights.</p>
+        <div class="goal-grid">
+          <div class="field">
+            <label for="goalCal">Calories (kcal)</label>
+            <input type="number" id="goalCal" min="0" step="10">
+          </div>
+          <div class="field">
+            <label for="goalProtein">Protein (g)</label>
+            <input type="number" id="goalProtein" min="0" step="1">
+          </div>
+          <div class="field">
+            <label for="goalCarbs">Carbs (g)</label>
+            <input type="number" id="goalCarbs" min="0" step="1">
+          </div>
+          <div class="field">
+            <label for="goalFat">Fat (g)</label>
+            <input type="number" id="goalFat" min="0" step="1">
+          </div>
+        </div>
+        <p class="goal-note">Goals apply to every day and save automatically.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: stats + table + visuals -->
+    <div>
+      <div class="stats">
+        <div class="stat cal">
+          <div class="label">Total Calories</div>
+          <div class="value" id="statCal">0<span class="unit"> kcal</span></div>
+          <div class="stat-progress-track"><div class="stat-progress-fill" id="progCal"></div></div>
+          <div class="stat-goal-text" id="goalTextCal"></div>
+        </div>
+        <div class="stat protein">
+          <div class="label">Protein</div>
+          <div class="value" id="statProtein">0<span class="unit"> g</span></div>
+          <div class="stat-progress-track"><div class="stat-progress-fill" id="progProtein"></div></div>
+          <div class="stat-goal-text" id="goalTextProtein"></div>
+        </div>
+        <div class="stat carbs">
+          <div class="label">Carbs</div>
+          <div class="value" id="statCarbs">0<span class="unit"> g</span></div>
+          <div class="stat-progress-track"><div class="stat-progress-fill" id="progCarbs"></div></div>
+          <div class="stat-goal-text" id="goalTextCarbs"></div>
+        </div>
+        <div class="stat fat">
+          <div class="label">Fat</div>
+          <div class="value" id="statFat">0<span class="unit"> g</span></div>
+          <div class="stat-progress-track"><div class="stat-progress-fill" id="progFat"></div></div>
+          <div class="stat-goal-text" id="goalTextFat"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2>Food log</h2>
+            <p class="sub" id="logDateLabel">Everything logged for this day.</p>
+          </div>
+          <button type="button" class="clear-btn" id="clearBtn">Clear day's log</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Food</th>
+                <th>Kcal</th>
+                <th>P (g)</th>
+                <th>C (g)</th>
+                <th>F (g)</th>
+                <th>Macro split</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="foodTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card visuals">
+        <div class="ring-wrap">
+          <div class="ring" id="macroRing">
+            <div class="ring-center">
+              <div class="big" id="ringTotal">0g</div>
+              <div class="small">macros logged</div>
+            </div>
+          </div>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--protein)"></span>Protein</span>
+            <span><span class="dot" style="background:var(--carbs)"></span>Carbs</span>
+            <span><span class="dot" style="background:var(--fat)"></span>Fat</span>
+          </div>
+        </div>
+        <div>
+          <h2 style="margin-bottom:14px;">Calories by food</h2>
+          <div class="bar-chart" id="barChart"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Nutrition insights</h2>
+        <p class="sub">Simple observations based on today's log and goals.</p>
+        <ul class="insight-list" id="insightList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <footer>NutriScope — your data is saved only in this browser (localStorage). Nothing is sent anywhere.</footer>
+</div>
+
+<script>
+  // ---------- Storage keys ----------
+  const LOGS_KEY = 'nutriscope_logs_v2';
+  const GOALS_KEY = 'nutriscope_goals_v2';
+  const SEEDED_KEY = 'nutriscope_seeded_v2';
+
+  const DEFAULT_GOALS = { cal: 2000, protein: 120, carbs: 250, fat: 65 };
+
+  const sampleFoods = [
+    { name: "Greek yogurt (200g)", cal: 130, protein: 20, carbs: 8, fat: 1 },
+    { name: "Grilled chicken breast", cal: 250, protein: 46, carbs: 0, fat: 6 },
+    { name: "Brown rice (1 cup)", cal: 215, protein: 5, carbs: 45, fat: 2 },
+    { name: "Avocado (half)", cal: 120, protein: 1.5, carbs: 6, fat: 11 },
+    { name: "Almonds (28g)", cal: 165, protein: 6, carbs: 6, fat: 14 }
+  ];
+
+  let logs = {};        // { 'YYYY-MM-DD': [ {id,name,cal,protein,carbs,fat}, ... ] }
+  let goals = { ...DEFAULT_GOALS };
+  let currentDate = todayISO();
+  let foods = [];
+
+  // ---------- Date helpers ----------
+  function todayISO(){
+    const d = new Date();
+    const off = d.getTimezoneOffset();
+    const local = new Date(d.getTime() - off * 60000);
+    return local.toISOString().slice(0, 10);
+  }
+
+  function formatDateLabel(iso){
+    const [y, m, d] = iso.split('-').map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    return dateObj.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+
+  // ---------- Storage helpers ----------
+  function loadLogs(){
+    try {
+      const raw = localStorage.getItem(LOGS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch(e){ return {}; }
+  }
+  function saveLogs(){
+    try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch(e){ /* storage unavailable */ }
+  }
+  function loadGoals(){
+    try {
+      const raw = localStorage.getItem(GOALS_KEY);
+      return raw ? { ...DEFAULT_GOALS, ...JSON.parse(raw) } : { ...DEFAULT_GOALS };
+    } catch(e){ return { ...DEFAULT_GOALS }; }
+  }
+  function saveGoals(){
+    try { localStorage.setItem(GOALS_KEY, JSON.stringify(goals)); } catch(e){ /* storage unavailable */ }
+  }
+
+  function getFoodsForDate(date){
+    return logs[date] ? logs[date].slice() : [];
+  }
+  function setFoodsForDate(date, list){
+    logs[date] = list;
+    saveLogs();
+  }
+
+  // ---------- Init data ----------
+  function initData(){
+    logs = loadLogs();
+    goals = loadGoals();
+
+    const alreadySeeded = localStorage.getItem(SEEDED_KEY);
+    if (!alreadySeeded){
+      const today = todayISO();
+      if (!logs[today] || logs[today].length === 0){
+        logs[today] = sampleFoods.map((f, i) => ({ id: Date.now() + i, ...f }));
+        saveLogs();
+      }
+      try { localStorage.setItem(SEEDED_KEY, 'true'); } catch(e){}
+    }
+
+    currentDate = todayISO();
+    foods = getFoodsForDate(currentDate);
+  }
+
+  // ---------- Rendering ----------
+  function render(){
+    document.getElementById('dateInput').value = currentDate;
+    document.getElementById('logDateLabel').textContent = `Showing ${formatDateLabel(currentDate)}.`;
+
+    document.getElementById('goalCal').value = goals.cal;
+    document.getElementById('goalProtein').value = goals.protein;
+    document.getElementById('goalCarbs').value = goals.carbs;
+    document.getElementById('goalFat').value = goals.fat;
+
+    renderTable();
+    renderStats();
+    renderVisuals();
+    renderInsights();
+  }
+
+  function renderTable(){
+    const tbody = document.getElementById('foodTableBody');
+    tbody.innerHTML = '';
+
+    if (foods.length === 0){
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No foods logged for this day yet. Add one on the left, or insert sample data to try it out.</td></tr>';
+      return;
+    }
+
+    foods.forEach(f => {
+      const macroTotal = f.protein + f.carbs + f.fat;
+      const pPct = macroTotal ? (f.protein / macroTotal) * 100 : 0;
+      const cPct = macroTotal ? (f.carbs / macroTotal) * 100 : 0;
+      const fPct = macroTotal ? (f.fat / macroTotal) * 100 : 0;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="food-name">${escapeHtml(f.name)}</td>
+        <td>${f.cal}</td>
+        <td>${f.protein}</td>
+        <td>${f.carbs}</td>
+        <td>${f.fat}</td>
+        <td>
+          <div class="macro-bar" title="P ${f.protein}g / C ${f.carbs}g / F ${f.fat}g">
+            <span style="width:${pPct}%; background:var(--protein)"></span>
+            <span style="width:${cPct}%; background:var(--carbs)"></span>
+            <span style="width:${fPct}%; background:var(--fat)"></span>
+          </div>
+        </td>
+        <td><button class="del-btn" data-id="${f.id}" title="Remove">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.id);
+        foods = foods.filter(f => f.id !== id);
+        setFoodsForDate(currentDate, foods);
+        render();
+      });
+    });
+  }
+
+  function totals(){
+    return foods.reduce((acc, f) => {
+      acc.cal += Number(f.cal) || 0;
+      acc.protein += Number(f.protein) || 0;
+      acc.carbs += Number(f.carbs) || 0;
+      acc.fat += Number(f.fat) || 0;
+      return acc;
+    }, { cal: 0, protein: 0, carbs: 0, fat: 0 });
+  }
+
+  function renderStats(){
+    const t = totals();
+    document.getElementById('statCal').innerHTML = `${Math.round(t.cal)}<span class="unit"> kcal</span>`;
+    document.getElementById('statProtein').innerHTML = `${round1(t.protein)}<span class="unit"> g</span>`;
+    document.getElementById('statCarbs').innerHTML = `${round1(t.carbs)}<span class="unit"> g</span>`;
+    document.getElementById('statFat').innerHTML = `${round1(t.fat)}<span class="unit"> g</span>`;
+
+    setProgress('progCal', 'goalTextCal', t.cal, goals.cal, 'kcal');
+    setProgress('progProtein', 'goalTextProtein', t.protein, goals.protein, 'g');
+    setProgress('progCarbs', 'goalTextCarbs', t.carbs, goals.carbs, 'g');
+    setProgress('progFat', 'goalTextFat', t.fat, goals.fat, 'g');
+  }
+
+  function setProgress(fillId, textId, value, goal, unit){
+    const fill = document.getElementById(fillId);
+    const text = document.getElementById(textId);
+    const safeGoal = Number(goal) > 0 ? Number(goal) : 0;
+
+    if (safeGoal === 0){
+      fill.style.width = '0%';
+      fill.classList.remove('over');
+      text.textContent = 'No goal set';
+      return;
+    }
+
+    const pct = (value / safeGoal) * 100;
+    fill.style.width = `${Math.min(pct, 100)}%`;
+    fill.classList.toggle('over', pct > 100);
+
+    if (pct > 100){
+      text.textContent = `${round1(value)} / ${safeGoal} ${unit} — ${Math.round(pct - 100)}% over goal`;
+    } else {
+      text.textContent = `${round1(value)} / ${safeGoal} ${unit} — ${Math.round(pct)}% of goal`;
+    }
+  }
+
+  function renderVisuals(){
+    const t = totals();
+    const macroTotal = t.protein + t.carbs + t.fat;
+
+    const ring = document.getElementById('macroRing');
+    if (macroTotal === 0){
+      ring.style.background = '#eef0ea';
+    } else {
+      const pDeg = (t.protein / macroTotal) * 360;
+      const cDeg = (t.carbs / macroTotal) * 360;
+      ring.style.background = `conic-gradient(
+        var(--protein) 0deg ${pDeg}deg,
+        var(--carbs) ${pDeg}deg ${pDeg + cDeg}deg,
+        var(--fat) ${pDeg + cDeg}deg 360deg
+      )`;
+    }
+    document.getElementById('ringTotal').textContent = `${round1(macroTotal)}g`;
+
+    const barChart = document.getElementById('barChart');
+    barChart.innerHTML = '';
+    if (foods.length === 0){
+      barChart.innerHTML = '<p class="sub" style="margin:0;">Nothing to chart yet.</p>';
+      return;
+    }
+    const maxCal = Math.max(...foods.map(f => f.cal), 1);
+    foods.forEach(f => {
+      const pct = (f.cal / maxCal) * 100;
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="kcal">${f.cal}</div>
+      `;
+      barChart.appendChild(row);
+    });
+  }
+
+  function renderInsights(){
+    const list = document.getElementById('insightList');
+    list.innerHTML = '';
+    const items = generateInsights();
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.className = item.type || '';
+      li.innerHTML = `<span class="dot-mark"></span><span>${item.text}</span>`;
+      list.appendChild(li);
+    });
+  }
+
+  function generateInsights(){
+    const t = totals();
+    const items = [];
+
+    if (foods.length === 0){
+      items.push({ text: "No foods logged for this day yet — add items or insert sample data to see personalized insights.", type: '' });
+      return items;
+    }
+
+    // Calorie goal progress
+    if (goals.cal > 0){
+      const calPct = (t.cal / goals.cal) * 100;
+      if (calPct > 100){
+        items.push({ text: `You're ${Math.round(t.cal - goals.cal)} kcal over your ${goals.cal} kcal goal for this day.`, type: 'warn' });
+      } else if (calPct >= 90){
+        items.push({ text: `You're right on track — ${Math.round(calPct)}% of your calorie goal reached.`, type: 'good' });
+      } else {
+        items.push({ text: `You have ${Math.round(goals.cal - t.cal)} kcal remaining toward your ${goals.cal} kcal goal.`, type: '' });
+      }
+    }
+
+    // Protein share of calories
+    if (t.cal > 0){
+      const proteinCalPct = (t.protein * 4 / t.cal) * 100;
+      if (proteinCalPct < 15){
+        items.push({ text: `Protein is only about ${Math.round(proteinCalPct)}% of today's calories — consider adding a protein-rich food.`, type: 'warn' });
+      } else if (proteinCalPct >= 30){
+        items.push({ text: `Strong protein intake today — around ${Math.round(proteinCalPct)}% of calories are from protein.`, type: 'good' });
+      }
+
+      const fatCalPct = (t.fat * 9 / t.cal) * 100;
+      if (fatCalPct > 45){
+        items.push({ text: `Fat makes up about ${Math.round(fatCalPct)}% of today's calories, which is on the higher side.`, type: 'warn' });
+      }
+    }
+
+    // Highest-calorie food
+    const topFood = foods.reduce((max, f) => (f.cal > (max ? max.cal : -1) ? f : max), null);
+    if (topFood){
+      items.push({ text: `"${topFood.name}" is your highest-calorie item today at ${topFood.cal} kcal.`, type: '' });
+    }
+
+    // Macro goal check (protein specifically, most commonly under-eaten)
+    if (goals.protein > 0){
+      const proteinPct = (t.protein / goals.protein) * 100;
+      if (proteinPct < 50){
+        items.push({ text: `Protein is at ${Math.round(proteinPct)}% of your daily goal — you may want to add another serving.`, type: 'warn' });
+      }
+    }
+
+    items.push({ text: `You've logged ${foods.length} item${foods.length === 1 ? '' : 's'} today, averaging ${Math.round(t.cal / foods.length)} kcal per item.`, type: '' });
+
+    return items.slice(0, 5);
+  }
+
+  // ---------- Helpers ----------
+  function round1(n){ return Math.round(n * 10) / 10; }
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ---------- Form handling ----------
+  document.getElementById('foodForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('foodName').value.trim();
+    const cal = parseFloat(document.getElementById('calories').value);
+    const protein = parseFloat(document.getElementById('protein').value);
+    const carbs = parseFloat(document.getElementById('carbs').value);
+    const fat = parseFloat(document.getElementById('fat').value);
+
+    if (!name || isNaN(cal) || isNaN(protein) || isNaN(carbs) || isNaN(fat)) return;
+
+    foods.push({ id: Date.now(), name, cal, protein, carbs, fat });
+    setFoodsForDate(currentDate, foods);
+    render();
+    e.target.reset();
+    document.getElementById('foodName').focus();
+  });
+
+  document.getElementById('sampleBtn').addEventListener('click', () => {
+    const seeded = sampleFoods.map((f, i) => ({ id: Date.now() + i, ...f }));
+    foods = foods.concat(seeded);
+    setFoodsForDate(currentDate, foods);
+    render();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (foods.length === 0) return;
+    const ok = confirm(`Clear all ${foods.length} food(s) logged for ${formatDateLabel(currentDate)}? This can't be undone.`);
+    if (!ok) return;
+    foods = [];
+    setFoodsForDate(currentDate, foods);
+    render();
+  });
+
+  // ---------- Date navigation ----------
+  document.getElementById('dateInput').addEventListener('change', (e) => {
+    const val = e.target.value;
+    if (!val) return;
+    currentDate = val;
+    foods = getFoodsForDate(currentDate);
+    render();
+  });
+
+  document.getElementById('todayBtn').addEventListener('click', () => {
+    currentDate = todayISO();
+    foods = getFoodsForDate(currentDate);
+    render();
+  });
+
+  // ---------- Goals handling ----------
+  function bindGoalInput(inputId, key){
+    const input = document.getElementById(inputId);
+    input.addEventListener('change', () => {
+      const val = parseFloat(input.value);
+      goals[key] = isNaN(val) || val < 0 ? 0 : val;
+      saveGoals();
+      renderStats();
+      renderInsights();
+    });
+  }
+  bindGoalInput('goalCal', 'cal');
+  bindGoalInput('goalProtein', 'protein');
+  bindGoalInput('goalCarbs', 'carbs');
+  bindGoalInput('goalFat', 'fat');
+
+  // ---------- Init ----------
+  initData();
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriScope — Daily Nutrition Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #f6f7f3;
+    --panel: #ffffff;
+    --ink: #1f2937;
+    --ink-soft: #5b6470;
+    --line: #e3e6df;
+    --protein: #b33f62;
+    --carbs: #e2a33b;
+    --fat: #2f8f82;
+    --cal: #24344d;
+    --protein-soft: #f7e6ec;
+    --carbs-soft: #fbf0dc;
+    --fat-soft: #e3f2ef;
+    --cal-soft: #e9edf3;
+    --radius: 14px;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px 64px;
+  }
+
+  .wrap{ max-width: 1180px; margin: 0 auto; }
+
+  /* Header */
+  header{
+    display:flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .brand-mark{
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: conic-gradient(var(--protein) 0deg 130deg, var(--carbs) 130deg 250deg, var(--fat) 250deg 360deg);
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(31,41,55,0.18);
+  }
+  h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 30px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  header p{
+    margin: 2px 0 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .date-pill{
+    font-size: 13px;
+    color: var(--ink-soft);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: 999px;
+  }
+
+  /* Layout grid */
+  .grid{
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 880px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+  .card h2{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 18px;
+    margin: 0 0 4px;
+  }
+  .card .sub{
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin: 0 0 16px;
+  }
+
+  /* Form */
+  form{ display:flex; flex-direction: column; gap: 12px; }
+  .field{ display:flex; flex-direction: column; gap: 6px; }
+  .field label{ font-size: 12px; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field input{
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fbfbf9;
+    color: var(--ink);
+  }
+  .field input:focus{
+    outline: none;
+    border-color: var(--cal);
+    background: #fff;
+  }
+  .macro-row{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .macro-row .field:nth-child(1) label{ color: var(--protein); }
+  .macro-row .field:nth-child(2) label{ color: var(--carbs); }
+  .macro-row .field:nth-child(3) label{ color: var(--fat); }
+
+  button.add-btn{
+    margin-top: 4px;
+    background: var(--cal);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 16px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: transform .12s ease, background .12s ease;
+  }
+  button.add-btn:hover{ background: #16223a; }
+  button.add-btn:active{ transform: scale(0.98); }
+
+  .helper-row{ display:flex; justify-content: space-between; align-items:center; margin-top: 2px; }
+  .reset-link{
+    background:none; border:none; color: var(--ink-soft); font-size: 12px;
+    cursor:pointer; text-decoration: underline; font-family: inherit; padding: 0;
+  }
+  .reset-link:hover{ color: var(--protein); }
+
+  /* Stat cards */
+  .stats{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 700px){ .stats{ grid-template-columns: repeat(2,1fr);} }
+  .stat{
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat .label{ font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .75;}
+  .stat .value{ font-family:'Fraunces',serif; font-size: 28px; font-weight:600; margin-top:6px; }
+  .stat .unit{ font-size: 13px; font-weight: 500; opacity: .7; }
+  .stat.cal{ background: var(--cal-soft); color: var(--cal); }
+  .stat.protein{ background: var(--protein-soft); color: var(--protein); }
+  .stat.carbs{ background: var(--carbs-soft); color: #8a611e; }
+  .stat.fat{ background: var(--fat-soft); color: var(--fat); }
+
+  /* Table */
+  table{ width:100%; border-collapse: collapse; font-size: 14px; }
+  thead th{
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 10px;
+  }
+  tbody td{
+    padding: 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td{ border-bottom: none; }
+  tbody tr:hover{ background: #fafaf7; }
+  .food-name{ font-weight: 600; }
+  .macro-bar{
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    display:flex;
+    background: #eee;
+    min-width: 90px;
+  }
+  .macro-bar span{ height:100%; }
+  .del-btn{
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .del-btn:hover{ background: var(--protein-soft); color: var(--protein); }
+  .empty-row td{ text-align:center; color: var(--ink-soft); padding: 24px; font-size: 13px; }
+
+  /* Visual summary section */
+  .visuals{
+    display:grid;
+    grid-template-columns: 220px 1fr;
+    gap: 24px;
+    margin-top: 22px;
+    align-items: center;
+  }
+  @media (max-width: 700px){ .visuals{ grid-template-columns: 1fr; } }
+
+  .ring-wrap{ display:flex; flex-direction: column; align-items:center; gap: 10px; }
+  .ring{
+    width: 170px; height: 170px;
+    border-radius: 50%;
+    position: relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .ring::after{
+    content:"";
+    position:absolute;
+    width: 108px; height: 108px;
+    background: var(--panel);
+    border-radius: 50%;
+  }
+  .ring-center{ position: relative; z-index: 2; text-align:center; }
+  .ring-center .big{ font-family:'Fraunces',serif; font-size: 22px; font-weight: 600; }
+  .ring-center .small{ font-size: 11px; color: var(--ink-soft); }
+  .legend{ display:flex; gap: 16px; font-size: 12px; flex-wrap: wrap; justify-content:center; }
+  .legend .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; margin-right: 5px; }
+
+  .bar-chart{ display:flex; flex-direction: column; gap: 10px; }
+  .bar-row{ display:grid; grid-template-columns: 110px 1fr 56px; align-items:center; gap: 10px; font-size: 13px; }
+  .bar-row .name{ overflow:hidden; text-overflow: ellipsis; white-space:nowrap; color: var(--ink-soft); }
+  .bar-track{ background:#eef0ea; border-radius: 999px; height: 12px; overflow:hidden; }
+  .bar-fill{ height: 100%; background: linear-gradient(90deg, var(--cal), #46608a); border-radius: 999px; }
+  .bar-row .kcal{ text-align:right; font-weight: 600; color: var(--ink); }
+
+  footer{ text-align:center; color: var(--ink-soft); font-size: 12px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>NutriScope</h1>
+        <p>Daily nutrition tracker &amp; analytics dashboard</p>
+      </div>
+    </div>
+    <div class="date-pill" id="todayPill"></div>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: entry form -->
+    <div class="card">
+      <h2>Log a food</h2>
+      <p class="sub">Enter one item at a time. Values are per serving.</p>
+      <form id="foodForm">
+        <div class="field">
+          <label for="foodName">Food name</label>
+          <input type="text" id="foodName" placeholder="e.g. Grilled chicken breast" required>
+        </div>
+        <div class="field">
+          <label for="calories">Calories (kcal)</label>
+          <input type="number" id="calories" min="0" step="1" placeholder="e.g. 250" required>
+        </div>
+        <div class="macro-row">
+          <div class="field">
+            <label for="protein">Protein (g)</label>
+            <input type="number" id="protein" min="0" step="0.1" placeholder="0" required>
+          </div>
+          <div class="field">
+            <label for="carbs">Carbs (g)</label>
+            <input type="number" id="carbs" min="0" step="0.1" placeholder="0" required>
+          </div>
+          <div class="field">
+            <label for="fat">Fat (g)</label>
+            <input type="number" id="fat" min="0" step="0.1" placeholder="0" required>
+          </div>
+        </div>
+        <button type="submit" class="add-btn">+ Add food to log</button>
+        <div class="helper-row">
+          <span></span>
+          <button type="button" class="reset-link" id="resetBtn">Clear all &amp; reload sample data</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- RIGHT: stats + table + visuals -->
+    <div>
+      <div class="stats">
+        <div class="stat cal">
+          <div class="label">Total Calories</div>
+          <div class="value" id="statCal">0<span class="unit"> kcal</span></div>
+        </div>
+        <div class="stat protein">
+          <div class="label">Protein</div>
+          <div class="value" id="statProtein">0<span class="unit"> g</span></div>
+        </div>
+        <div class="stat carbs">
+          <div class="label">Carbs</div>
+          <div class="value" id="statCarbs">0<span class="unit"> g</span></div>
+        </div>
+        <div class="stat fat">
+          <div class="label">Fat</div>
+          <div class="value" id="statFat">0<span class="unit"> g</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Today's food log</h2>
+        <p class="sub">Everything you've entered so far, with a quick macro-split preview per item.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Food</th>
+              <th>Kcal</th>
+              <th>P (g)</th>
+              <th>C (g)</th>
+              <th>F (g)</th>
+              <th>Macro split</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="foodTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card visuals">
+        <div class="ring-wrap">
+          <div class="ring" id="macroRing">
+            <div class="ring-center">
+              <div class="big" id="ringTotal">0g</div>
+              <div class="small">macros logged</div>
+            </div>
+          </div>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--protein)"></span>Protein</span>
+            <span><span class="dot" style="background:var(--carbs)"></span>Carbs</span>
+            <span><span class="dot" style="background:var(--fat)"></span>Fat</span>
+          </div>
+        </div>
+        <div>
+          <h2 style="margin-bottom:14px;">Calories by food</h2>
+          <div class="bar-chart" id="barChart"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>NutriScope MVP — all data stays in your browser tab. Nothing is saved or sent anywhere.</footer>
+</div>
+
+<script>
+  // ---------- Sample data so the app is instantly testable ----------
+  const sampleFoods = [
+    { name: "Greek yogurt (200g)", cal: 130, protein: 20, carbs: 8, fat: 1 },
+    { name: "Grilled chicken breast", cal: 250, protein: 46, carbs: 0, fat: 6 },
+    { name: "Brown rice (1 cup)", cal: 215, protein: 5, carbs: 45, fat: 2 },
+    { name: "Avocado (half)", cal: 120, protein: 1.5, carbs: 6, fat: 11 },
+    { name: "Almonds (28g)", cal: 165, protein: 6, carbs: 6, fat: 14 }
+  ];
+
+  let foods = [];
+
+  function loadSampleData(){
+    foods = sampleFoods.map((f, i) => ({ id: Date.now() + i, ...f }));
+  }
+
+  // ---------- Rendering ----------
+  function render(){
+    renderTable();
+    renderStats();
+    renderVisuals();
+  }
+
+  function renderTable(){
+    const tbody = document.getElementById('foodTableBody');
+    tbody.innerHTML = '';
+
+    if (foods.length === 0){
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No foods logged yet. Add one on the left to get started.</td></tr>';
+      return;
+    }
+
+    foods.forEach(f => {
+      const macroTotal = f.protein + f.carbs + f.fat;
+      const pPct = macroTotal ? (f.protein / macroTotal) * 100 : 0;
+      const cPct = macroTotal ? (f.carbs / macroTotal) * 100 : 0;
+      const fPct = macroTotal ? (f.fat / macroTotal) * 100 : 0;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="food-name">${escapeHtml(f.name)}</td>
+        <td>${f.cal}</td>
+        <td>${f.protein}</td>
+        <td>${f.carbs}</td>
+        <td>${f.fat}</td>
+        <td>
+          <div class="macro-bar" title="P ${f.protein}g / C ${f.carbs}g / F ${f.fat}g">
+            <span style="width:${pPct}%; background:var(--protein)"></span>
+            <span style="width:${cPct}%; background:var(--carbs)"></span>
+            <span style="width:${fPct}%; background:var(--fat)"></span>
+          </div>
+        </td>
+        <td><button class="del-btn" data-id="${f.id}" title="Remove">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.id);
+        foods = foods.filter(f => f.id !== id);
+        render();
+      });
+    });
+  }
+
+  function totals(){
+    return foods.reduce((acc, f) => {
+      acc.cal += Number(f.cal) || 0;
+      acc.protein += Number(f.protein) || 0;
+      acc.carbs += Number(f.carbs) || 0;
+      acc.fat += Number(f.fat) || 0;
+      return acc;
+    }, { cal: 0, protein: 0, carbs: 0, fat: 0 });
+  }
+
+  function renderStats(){
+    const t = totals();
+    document.getElementById('statCal').innerHTML = `${Math.round(t.cal)}<span class="unit"> kcal</span>`;
+    document.getElementById('statProtein').innerHTML = `${round1(t.protein)}<span class="unit"> g</span>`;
+    document.getElementById('statCarbs').innerHTML = `${round1(t.carbs)}<span class="unit"> g</span>`;
+    document.getElementById('statFat').innerHTML = `${round1(t.fat)}<span class="unit"> g</span>`;
+  }
+
+  function renderVisuals(){
+    const t = totals();
+    const macroTotal = t.protein + t.carbs + t.fat;
+
+    // Donut ring via conic-gradient
+    const ring = document.getElementById('macroRing');
+    if (macroTotal === 0){
+      ring.style.background = '#eef0ea';
+    } else {
+      const pDeg = (t.protein / macroTotal) * 360;
+      const cDeg = (t.carbs / macroTotal) * 360;
+      ring.style.background = `conic-gradient(
+        var(--protein) 0deg ${pDeg}deg,
+        var(--carbs) ${pDeg}deg ${pDeg + cDeg}deg,
+        var(--fat) ${pDeg + cDeg}deg 360deg
+      )`;
+    }
+    document.getElementById('ringTotal').textContent = `${round1(macroTotal)}g`;
+
+    // Bar chart: calories by food
+    const barChart = document.getElementById('barChart');
+    barChart.innerHTML = '';
+    if (foods.length === 0){
+      barChart.innerHTML = '<p class="sub" style="margin:0;">Nothing to chart yet.</p>';
+      return;
+    }
+    const maxCal = Math.max(...foods.map(f => f.cal), 1);
+    foods.forEach(f => {
+      const pct = (f.cal / maxCal) * 100;
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="kcal">${f.cal}</div>
+      `;
+      barChart.appendChild(row);
+    });
+  }
+
+  // ---------- Helpers ----------
+  function round1(n){ return Math.round(n * 10) / 10; }
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ---------- Form handling ----------
+  document.getElementById('foodForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('foodName').value.trim();
+    const cal = parseFloat(document.getElementById('calories').value);
+    const protein = parseFloat(document.getElementById('protein').value);
+    const carbs = parseFloat(document.getElementById('carbs').value);
+    const fat = parseFloat(document.getElementById('fat').value);
+
+    if (!name || isNaN(cal) || isNaN(protein) || isNaN(carbs) || isNaN(fat)) return;
+
+    foods.push({ id: Date.now(), name, cal, protein, carbs, fat });
+    render();
+    e.target.reset();
+    document.getElementById('foodName').focus();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    loadSampleData();
+    render();
+  });
+
+  // ---------- Init ----------
+  document.getElementById('todayPill').textContent = new Date().toLocaleDateString(undefined, {
+    weekday: 'long', month: 'long', day: 'numeric'
+  });
+  loadSampleData();
+  render();
+</script>
+</body>
+</html>
